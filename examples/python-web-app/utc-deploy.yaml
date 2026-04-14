@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind : Deployment
+metadata:
+  name: utc-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: utc-app
+  template:
+    metadata:
+      labels:
+        app: utc-app
+    spec:
+      containers:
+      - name: utc-container
+        image: gad0788/utc-python
+        volumeMounts:
+        - name: db-connection
+          mountPath: /opt
+        - name: utc-secret
+          mountPath: /etc/utc-secret
+          readOnly: true
+        ports:
+        - containerPort: 8000
+      volumes:
+      - name: db-connection
+        configMap:
+          name: utc-config
+      - name: utc-secret
+        secret:
+          secretName: utc-secret
+      
+        # env:
+        # - name: DB_PORT
+        #   valueFrom:
+        #     configMapKeyRef:
+        #       name: utc-config
+        #       key: db-port
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: utc-service
+spec:
+  selector:
+    app: utc-app
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
